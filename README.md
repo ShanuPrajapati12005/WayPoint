@@ -78,35 +78,35 @@ WayPoint follows an enterprise-grade decoupled client-server architecture with c
 
 ```mermaid
 graph TD
-    subgraph Client ["Frontend Client (React 18 + Vite)"]
+    subgraph Client ["Frontend Client: React 18 + Vite"]
         Landing["Landing & Hero Page"]
         AuthUI["Auth & OTP Reset UI"]
         OnboardUI["Conversational Onboarding"]
         RoadmapUI["Interactive Tree Roadmap & Node Inspector"]
-        DashUI["Analytics Dashboard (Radar, Heatmap, XP, Streak)"]
-        AppContext["AppContext (Multi-Track & State Hydration)"]
+        DashUI["Analytics Dashboard: Radar, Heatmap, XP, Streak"]
+        AppContext["AppContext: Multi-Track & State Hydration"]
     end
 
     subgraph Edge ["Vercel Edge Platform"]
-        VercelRouter["Edge Rewrites & SPA Routing (vercel.json)"]
+        VercelRouter["Edge Rewrites & SPA Routing: vercel.json"]
     end
 
-    subgraph Backend ["Backend API (FastAPI + Python 3.11 on Render)"]
-        SecurityMiddleware["CORS Middleware + Strict Whitelisting"]
-        AuthRouter["/api/auth (JWT, Bcrypt, Google Auth, SMTP OTP)"]
-        OnboardRouter["/api/onboarding (LLM Chat & Profile Persist)"]
-        AssessmentRouter["/api/assessment (Quiz Engine & Server-Side Grading)"]
-        RoadmapRouter["/api/roadmap (Generator, Node/Module Patch, Adapt)"]
-        UserRouter["/api/user (Profile, XP, Streak, 90-Day Heatmap)"]
-        ChatRouter["/api/chat (Global AI Career Advisor)"]
-        HealthEndpoint["/api/health (Uptime Monitoring Endpoint)"]
+    subgraph Backend ["Backend API: FastAPI + Python 3.11 on Render"]
+        SecurityMiddleware["CORS Middleware & Whitelist"]
+        AuthRouter["/api/auth - JWT, Bcrypt, Google Auth, SMTP OTP"]
+        OnboardRouter["/api/onboarding - LLM Chat & Profile Persist"]
+        AssessmentRouter["/api/assessment - Quiz Engine & Server-Side Grading"]
+        RoadmapRouter["/api/roadmap - Generator, Node/Module Patch, Adapt"]
+        UserRouter["/api/user - Profile, XP, Streak, 90-Day Heatmap"]
+        ChatRouter["/api/chat - Global AI Career Advisor"]
+        HealthEndpoint["/api/health - Uptime Monitoring Endpoint"]
     end
 
     subgraph External ["Cloud Infrastructure & AI Layer"]
-        GroqLLM["Groq Cloud AI (qwen/qwen3.8-27b Engine)"]
-        SupabaseDB["Supabase PostgreSQL (Cloud Database via pg8000)"]
-        CronJob["Cron-Job.org (10-Min Keep-Alive Heartbeat)"]
-        SMTPService["Gmail SMTP Gateway (Password Reset OTPs)"]
+        GroqLLM["Groq Cloud AI: qwen/qwen3.8-27b Engine"]
+        SupabaseDB["Supabase PostgreSQL: Cloud Database via pg8000"]
+        CronJob["Cron-Job.org: 10-Min Keep-Alive Heartbeat"]
+        SMTPService["Gmail SMTP Gateway: Password Reset OTPs"]
     end
 
     Landing --> VercelRouter
@@ -133,7 +133,7 @@ graph TD
     ChatRouter -->|Inference Queries| GroqLLM
     UserRouter -->|Aggregate Events & Compute Streak| SupabaseDB
 
-    CronJob -->|Periodic Ping (Keep-Alive)| HealthEndpoint
+    CronJob -->|Periodic Keep-Alive Ping| HealthEndpoint
 ```
 
 ---
@@ -156,7 +156,7 @@ sequenceDiagram
     Cron->>API: GET /api/health
     API-->>Cron: 200 OK (Service Active)
 
-    Learner->>UI: Select Target Role (e.g., "Machine Learning")
+    Learner->>UI: Select Target Role (e.g. Machine Learning)
     UI->>API: GET /api/assessment/quiz?target_role=ml
     API->>DB: Query quiz_questions (Options only, hidden correct index)
     DB-->>API: Return Sanitized Questions
@@ -168,7 +168,7 @@ sequenceDiagram
     API->>DB: Persist QuizAttempt
     API-->>UI: Return Diagnostic Scorecard
 
-    Learner->>UI: Click "Generate Personalized Roadmap"
+    Learner->>UI: Click Generate Personalized Roadmap
     UI->>API: POST /api/roadmap/generate (Role ID, Profile Context, Quiz Score)
     API->>AI: Execute Structured System Prompt + Curated Course Injection
     AI-->>API: Stream JSON Structure (Nodes, Modules, Duration, Skills)
@@ -234,172 +234,6 @@ sequenceDiagram
 * **Frontend Hosting**: [Vercel](https://vercel.com/) (Edge CDN with automated Git deployments)
 * **Backend Hosting**: [Render](https://render.com/) (Managed containerized Python Web Service)
 * **Uptime Monitoring**: [Cron-Job.org](https://cron-job.org/) (Heartbeat keeping Render instances warm)
-
----
-
-## 📊 Database Schema & Entity Relationships
-
-The relational architecture ensures full separation between user profiles, denormalized roadmap caches, normalized skill nodes, quiz evaluations, and audit progress streams:
-
-```mermaid
-erDiagram
-    USERS ||--o{ ROADMAPS : "generates / owns"
-    USERS ||--o{ QUIZ_ATTEMPTS : "completes"
-    USERS ||--o{ PROGRESS_EVENTS : "triggers"
-    USERS ||--o{ EVIDENCE : "submits"
-    ROADMAPS ||--o{ ROADMAP_NODES : "decomposes into"
-    ROADMAPS ||--o{ SKILLS : "tracks progress on"
-    ROADMAPS ||--o{ PROGRESS_EVENTS : "logs"
-
-    USERS {
-        uuid id PK "generate_uuid()"
-        string email UK "Indexed"
-        string password_hash
-        string name
-        string target_role
-        string skill_level "beginner | intermediate | advanced"
-        integer weekly_time_hours "Default 6"
-        string learning_style
-        string past_experience
-        string career_goals
-        json detailed_context "Nullable"
-        boolean is_onboarded "Default false"
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    ROADMAPS {
-        uuid id PK "generate_uuid()"
-        uuid user_id FK "Indexed"
-        string role_id "ml | mern | devops | java"
-        string label "e.g. Machine Learning Engineer"
-        string status "active | completed"
-        json node_map "Denormalized node tree"
-        json skill_data "Snapshot array"
-        json reasoning "Per-node reasoning"
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    ROADMAP_NODES {
-        uuid id PK "generate_uuid()"
-        uuid roadmap_id FK "Indexed"
-        string node_key "f1, f2, d1, m1..."
-        string title
-        string status "not_started | in_progress | completed"
-        integer match "Match percentage"
-        string duration "e.g. 2 weeks"
-        string stage "learn | build | master"
-        integer order_index
-        text reason
-        text prereq
-        text time_fit
-    }
-
-    SKILLS {
-        uuid id PK "generate_uuid()"
-        uuid roadmap_id FK "Indexed"
-        string skill "Skill Name"
-        integer current "Current level (0-10)"
-        integer target "Target level (0-10)"
-    }
-
-    QUIZ_QUESTIONS {
-        uuid id PK "generate_uuid()"
-        string role_id "Indexed"
-        text q "Question text"
-        json options "4 Multiple Choice Options"
-        integer correct_index "Hidden from client"
-        integer order_index
-    }
-
-    QUIZ_ATTEMPTS {
-        uuid id PK "generate_uuid()"
-        uuid user_id FK "Indexed"
-        string role_id
-        json answers "Selected indices array"
-        integer readiness_score "0 to 100"
-        integer correct_count
-        integer total_count
-        timestamp created_at
-    }
-
-    PROGRESS_EVENTS {
-        uuid id PK "generate_uuid()"
-        uuid user_id FK "Indexed"
-        uuid roadmap_id FK
-        string node_key
-        string new_status
-        timestamp created_at "Indexed for Heatmap"
-    }
-
-    EVIDENCE {
-        uuid id PK "generate_uuid()"
-        uuid user_id FK "Indexed"
-        uuid roadmap_id FK "Indexed"
-        string node_key
-        string type "github | certificate | demo"
-        string title
-        string url
-        boolean verified "Default false"
-        timestamp created_at
-    }
-```
-
----
-
-## 🔌 REST API Specification
-
-All authenticated endpoints require an `Authorization: Bearer <JWT>` header.
-
-### 🔐 Authentication (`/api/auth`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/signup` | Public | Register new user with email, name, and bcrypt hashed password |
-| `POST` | `/api/auth/login` | Public | Authenticate credentials and return signed 7-day JWT token |
-| `POST` | `/api/auth/google` | Public | Sign in or register seamlessly using Google OAuth credentials |
-| `POST` | `/api/auth/forgot-password` | Public | Dispatches a 6-digit verification OTP to the user's registered email |
-| `POST` | `/api/auth/reset-password` | Public | Validates OTP and updates password hash |
-
-### 🧭 Onboarding & Profiling (`/api/onboarding`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/onboarding/chat` | **Protected** | Multi-turn conversational AI identifying career goals and learning pacing |
-| `POST` | `/api/onboarding/confirm` | **Protected** | Persists finalized target role, weekly hours, and background into User profile |
-
-### 📝 Diagnostic Assessment (`/api/assessment`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/assessment/quiz` | Public | Retrieves role-specific diagnostic quiz (correct answer indices stripped) |
-| `POST` | `/api/assessment/submit` | **Protected** | Grades quiz server-side, calculates readiness score (0-100), logs attempt |
-
-### 🗺️ Adaptive Roadmap Management (`/api/roadmap` & `/api/roadmaps`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/roadmaps/list` | **Protected** | Fetch all active and completed roadmap tracks for the authenticated user |
-| `POST` | `/api/roadmap/generate` | **Protected** | Calls Groq LLM to synthesize a personalized, milestone-driven curriculum |
-| `PATCH`| `/api/roadmap/{track_id}/nodes/{node_id}` | **Protected** | Update node status, validate completion rules, and record progress events |
-| `PATCH`| `/api/roadmap/{track_id}/nodes/{node_id}/modules` | **Protected** | Toggle individual sub-module, auto-deriving parent node completion |
-| `PATCH`| `/api/roadmap/{track_id}/nodes/{node_id}/modules/all` | **Protected** | Batch update all sub-modules under a node |
-| `POST` | `/api/roadmap/{track_id}/nodes/{node_id}/chat` | **Protected** | Context-aware AI tutoring for a specific technical milestone |
-| `POST` | `/api/roadmap/{track_id}/nodes/{node_id}/adapt` | **Protected** | Dynamically adapts milestone duration and micro-modules if learner is blocked |
-| `DELETE`| `/api/roadmap/{track_id}` | **Protected** | Delete or archive a roadmap track |
-
-### 📊 Analytics & Profile (`/api/user`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/user/profile` | **Protected** | Returns profile info, computed XP (150 XP/node), streak, and 90-day heatmap |
-
-### 💬 Global AI Career Advisor (`/api/chat`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/chat/general` | Public | Global AI career mentor for general software engineering & interview prep |
-
-### 🩺 System Health & Heartbeat
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/` | Public | Root service health check and version payload |
-| `GET` | `/api/health` | Public | Dedicated keep-alive endpoint polled every 10 min by Cron-Job.org |
 
 ---
 
